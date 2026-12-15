@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>敬語マスター</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic",sans-serif;background:#f4efe6;color:#2b2b2b;display:flex;justify-content:center;padding:16px}
+#app{width:100%;max-width:560px}
+h1{font-size:1.6rem;margin:8px 0;text-align:center;color:#7a1f1f}
+.card{background:#fff;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 2px 8px #0002}
+.btn{display:block;width:100%;padding:14px;margin:8px 0;border:2px solid #7a1f1f;background:#fff;color:#7a1f1f;border-radius:10px;font-size:1rem;cursor:pointer;text-align:left}
+.btn:hover{background:#f9e9e9}
+.btn.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.btn.ng{background:#c62828;color:#fff;border-color:#c62828}
+.btn:disabled{cursor:default}
+.main{background:#7a1f1f;color:#fff;text-align:center}
+.main:hover{background:#5e1515}
+.bar{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:6px}
+.q{font-size:1.15rem;line-height:1.7;margin:10px 0}
+.tag{display:inline-block;font-size:.75rem;background:#7a1f1f;color:#fff;border-radius:6px;padding:2px 8px}
+.exp{background:#fff8e1;border-left:4px solid #f9a825;padding:10px;margin-top:10px;line-height:1.7;font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{border:1px solid #ccc;padding:6px;vertical-align:top}
+th{background:#f3e3e3}
+small{color:#666}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== データ =====
+// 分類: [語, 正解index(0尊敬,1謙譲,2丁寧), 解説]
+const CLS_OPT=["尊敬語","謙譲語","丁寧語"];
+const CLS=[
+["召し上がる",0,"相手の「食べる」を高める＝尊敬語。"],
+["いただく（食べる）",1,"自分の動作を低める＝謙譲語。"],
+["おっしゃる",0,"相手の「言う」を高める＝尊敬語。"],
+["申し上げる",1,"自分の「言う」を低め、聞き手を立てる＝謙譲語。"],
+["ございます",2,"「ある」の丁寧形。聞き手への丁寧さのみ＝丁寧語。"],
+["いらっしゃる",0,"相手の「行く・来る・いる」を高める＝尊敬語。"],
+["拝見する",1,"自分の「見る」を低める＝謙譲語。"],
+["お越しになる",0,"「お〜になる」型＝尊敬語。"],
+["伺う",1,"自分の「行く・聞く」を低める＝謙譲語。"],
+["です・ます",2,"文末を整えるだけ。動作主を上げ下げしない＝丁寧語。"],
+["なさる",0,"相手の「する」を高める＝尊敬語。"],
+["存じる",1,"自分の「知る・思う」を低める＝謙譲語（丁重語）。"],
+["ご覧になる",0,"相手の「見る」を高める＝尊敬語。"],
+["参る（行く）",1,"自分側を低め聞き手に丁重に述べる＝謙譲語（丁重語）。動作の向かう先を立てる「伺う」とは別系統。"],
+["くださる",0,"相手が自分に「くれる」動作を高める＝尊敬語。"],
+["お目にかかる",1,"自分が「会う」動作を低める＝謙譲語。"]
+];
+// 変換/誤用: [問い, [正解, 誤1, 誤2, 誤3], 解説]
+const CONV=[
+["取引先の部長が「食べる」→",["召し上がる","いただく","お食べになられる","頂戴する"],"相手の動作＝尊敬語。「いただく」「頂戴する」は自分側の謙譲語。"],
+["自分が客先へ「行く」→",["伺う","いらっしゃる","参られる","お行きになる"],"自分の動作＝謙譲語。「いらっしゃる」「参られる」は相手側の形。"],
+["社長が「見る」→",["ご覧になる","拝見する","お見えになる","見てくださる"],"相手の動作＝尊敬語。「拝見」は自分用。「お見えになる」は「来る」の意。"],
+["自分が資料を「見る」→",["拝見する","ご覧になる","見てくださる","お見になる"],"自分の動作＝謙譲語「拝見する」。"],
+["お客様が「来る」→",["いらっしゃる","参る","伺う","お来しする"],"相手の動作＝尊敬語。「参る」「伺う」は自分側。"],
+["自分が客に「言う」→",["申し上げる","おっしゃる","言われる","申される"],"自分の動作＝謙譲語。「申される」は謙譲語を尊敬形にした誤り。"],
+["先生が「知っている」→",["ご存じです","存じ上げています","存じております","知っていらっしゃられます"],"相手が知る＝「ご存じ」。「存じ」系は自分側。"],
+["自分が「する」→",["いたす","なさる","される","お行いになる"],"自分の動作＝謙譲語「いたす」。「なさる」は相手側。"],
+["客が自分に「くれる」→",["くださる","いただく","さしあげる","くれられる"],"相手が与える＝尊敬語「くださる」。"],
+["自分が「もらう」→",["いただく","くださる","もらわれる","お受けになる"],"自分が受ける＝謙譲語「いただく」。"],
+["自分側の人が「いる」（客に）→",["おります","いらっしゃいます","いてございます","お居になります"],"自分側＝「おる」（丁重語）。"],
+["自分が先生の話を「聞く」→",["伺う","お聞きになる","聞かれる","拝聴になる"],"自分の動作＝謙譲語。"],
+["自分が先生に「会う」→",["お目にかかる","お会いになる","会われる","会いなさる"],"自分の動作＝謙譲語。"]
+];
+const ERR=[
+["正しいのはどれ？",["部長がおっしゃいました","部長がおっしゃられました","部長が申されました","部長が言われられました"],"「おっしゃる」で既に尊敬語。さらに「れる」を足すと二重敬語（過剰）。"],
+["正しいのはどれ？",["お客様がいらっしゃいました","お客様が参られました","お客様が伺いました","お客様がお越しになられました"],"「参る」は謙譲系。お客様（相手）に使うと誤り。"],
+["資料を渡して「見てください」と頼む。正しいのは？",["ご覧ください","ご拝見ください","拝見してください","見られてください"],"「拝見」は自分の動作用。相手には「ご覧」。"],
+["社外の人へ、自社の社長のこと。正しいのは？",["社長は申しておりました","社長はおっしゃっていました","社長が言われていました","社長がお話しになっていました"],"社外に対して自社の人は身内＝高めない（謙譲・丁重）。"],
+["自分がこれから確認する。正しいのは？",["ご確認いたします","ご確認になります","ご確認なさいます","ご確認くださいます"],"自分の動作に「お/ご〜になる」（尊敬）は不可。"],
+["正しいのはどれ？",["ご利用になります","ご利用になられます","ご利用されになります","お利用になられます"],"「ご〜になる」で尊敬は完成。「られる」の追加は二重敬語。"],
+["取引先の電話で、自社の田中が不在。正しいのは？",["田中は席を外しております","田中部長はいらっしゃいません","田中さんは席におられません","田中様は外出されています"],"社外には自社の人を高めない。呼び捨て＋謙譲・丁重。"],
+["取引先への返事。より適切なのは？",["承知いたしました","了解です","了解しました","わかりました"],"「了解」は目上に不適とされる慣習がある（言語学的根拠は弱い＝慣習・推定）。"]
+];
+const MAIL=[
+["取引先への書き出し。適切なのは？",["お世話になっております。○○社の山田です。","お疲れ様です。○○社の山田です。","こんにちは、山田です。","突然すみません、山田です。"],"社外には「お世話になっております」が定型。「お疲れ様」は社内向けとされる慣習（規範というより慣習）。"],
+["社内の上司へのあいさつ。適切なのは？",["お疲れ様です","ご苦労様です","ご苦労さまでした","おつかれっす"],"「ご苦労様」は目上から目下への労いとされる慣習。上司には「お疲れ様です」。"],
+["部署宛のメール。宛名は？",["○○株式会社 営業部 御中","○○株式会社 営業部 御中様","○○株式会社 営業部 様","営業部 各位様"],"組織宛＝「御中」。個人宛＝「様」。両方は付けない（「御中様」は重複）。"],
+["複数の関係者への一斉宛名。適切なのは？",["関係者各位","関係者各位様","関係者御中","関係者様各位"],"「各位」自体が敬称的。「様」を重ねない。"],
+["顧客100人へ一斉送信。互いのアドレスを見せない欄は？",["BCC","CC","TO","全員に返信"],"BCCは他の受信者に表示されない。CC/TOは全員に見える。誤ると個人情報漏えいになる。"],
+["自分宛の返信で、他のCCの人に共有不要な内容。返信方法は？",["送信者のみに返信","全員に返信","BCCに全員を入れる","全員に転送"],"「全員に返信」は不要な人の受信・情報露出を増やす。必要な人だけに送る。"],
+["件名として適切なのは？",["【ご依頼】12/20 打合せ資料送付のお願い","お世話になっております","ご連絡","至急！！！"],"件名は「種別＋用件＋期日」で本文を開かず把握できる形にする。"],
+["相手の会社を書き言葉（メール）で指すとき適切なのは？",["貴社","御社","弊社","当社"],"書き言葉＝「貴社」、話し言葉＝「御社」が通例。「弊社」「当社」は自社。"],
+["大容量ファイルの送付。適切なのは？",["共有リンクで送り、パスワードは別経路で伝える","そのまま添付","パスワードを同じメールに書く","何通にも分割して送る"],"パスワードを同一経路に書くと、盗聴・誤送信時に無意味になる。別経路が基本（運用は各社規定を優先）。"],
+["返信が遅れたときの書き出し。適切なのは？",["返信が遅くなり、申し訳ございません。","返信遅れてすみません。","遅くなってすいません。","遅れました。"],"理由より先に、まず簡潔に詫びる。「すいません」は話し言葉的。"],
+["相手が未回答。催促として適切なのは？",["お忙しいところ恐れ入りますが、ご確認いただけておりますでしょうか。","至急ご回答ください。","まだですか。","返信がないので再送します。"],"責める語を避け、確認を求める形にする（相手の行き違いの可能性を残す）。"],
+["日程調整。相手の手間が最小になるのは？",["候補日を複数挙げて選んでもらう","「ご都合のよい日をお知らせください」とだけ書く","1つだけ指定する","当日の朝に連絡する"],"候補提示で往復回数が減る（推定：実務上の通説）。丸投げは相手の作業を増やす。"],
+["署名に入れる内容として適切なのは？",["社名・部署・氏名・連絡先","氏名のみ","ニックネーム","署名は不要"],"受信者が連絡先を探さずに済む形にする。個人の自宅情報は載せない（プライバシー）。"]
+];
+const MODES={
+ all:{name:"総合（10問）",pool:()=>[...CLS.map(c=>({t:"cls",c})),...CONV.map(c=>({t:"conv",c})),...ERR.map(c=>({t:"err",c})),...MAIL.map(c=>({t:"mail",c}))],n:10},
+ mail:{name:"メールマナー",pool:()=>MAIL.map(c=>({t:"mail",c})),n:8},
+ cls:{name:"分類：尊敬・謙譲・丁寧",pool:()=>CLS.map(c=>({t:"cls",c})),n:8},
+ conv:{name:"変換：場面に合う形",pool:()=>CONV.map(c=>({t:"conv",c})),n:8},
+ err:{name:"誤用：間違い探し",pool:()=>ERR.map(c=>({t:"err",c})),n:8}
+};
+// ===== ロジック =====
+const $=document.getElementById("app");
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let G;
+const best=()=>{try{return +localStorage.getItem("keigoBest")||0}catch(e){return 0}};
+const saveBest=s=>{try{if(s>best())localStorage.setItem("keigoBest",s)}catch(e){}};
+
+function menu(){
+ $.innerHTML=`<h1>敬語マスター</h1>
+ <div class="card"><b>仕組み（1行）</b>：敬語は「誰を上げ／下げるか」で決まる。
+ <table style="margin-top:8px"><tr><th>種類</th><th>方向</th><th>例</th></tr>
+ <tr><td>尊敬語</td><td>相手の動作を上げる</td><td>召し上がる</td></tr>
+ <tr><td>謙譲語</td><td>自分の動作を下げ、相手を立てる</td><td>伺う・申し上げる</td></tr>
+ <tr><td>丁寧語</td><td>聞き手に丁寧に話す</td><td>です・ます</td></tr></table>
+ <small>※文化庁の5分類では謙譲語Ⅱ（丁重語：参る・申す・いたす）と美化語（お茶）も別枠。本ゲームは3区分に統合。<br>※社外の人に対しては自社の人は「身内」＝上げない。</small></div>
+ <div class="card"><div class="bar"><span>ハイスコア</span><b>${best()}</b></div>
+ ${Object.entries(MODES).map(([k,m])=>`<button class="btn" onclick="start('${k}')">${m.name}</button>`).join("")}</div>`;
+}
+function start(k){
+ const m=MODES[k];
+ G={k,qs:sh(m.pool()).slice(0,m.n),i:0,score:0,life:3,streak:0,miss:[]};
+ show();
+}
+function show(){
+ if(G.i>=G.qs.length||G.life<=0)return result();
+ const {t,c}=G.qs[G.i];
+ let q,opts,ans,exp;
+ if(t==="cls"){q=`「${c[0]}」は何語？`;opts=CLS_OPT.map((o,i)=>({o,r:i===c[1]}));exp=c[2];}
+ else{q=c[0];opts=sh(c[1].map((o,i)=>({o,r:i===0})));exp=c[2];}
+ G.cur={q,exp};
+ const tag={cls:"分類",conv:"変換",err:"誤用",mail:"メール"}[t];
+ $.innerHTML=`<h1>敬語マスター</h1>
+ <div class="bar"><span>Q${G.i+1}/${G.qs.length}</span><span>❤️${G.life}　🔥${G.streak}　⭐${G.score}</span></div>
+ <div class="card"><span class="tag">${tag}</span><div class="q">${q}</div><div id="opts"></div><div id="fb"></div></div>`;
+ const box=document.getElementById("opts");
+ opts.forEach(x=>{
+  const b=document.createElement("button");b.className="btn";b.textContent=x.o;
+  b.onclick=()=>answer(b,x,opts,box);box.appendChild(b);
+ });
+}
+function answer(btn,x,opts,box){
+ const bs=[...box.children];
+ bs.forEach((b,i)=>{b.disabled=true;if(opts[i].r)b.classList.add("ok")});
+ if(x.r){G.streak++;G.score+=10+Math.min(G.streak-1,5)*2;}
+ else{btn.classList.add("ng");G.life--;G.streak=0;G.miss.push({q:G.cur.q,a:opts.find(o=>o.r).o,e:G.cur.exp});}
+ document.getElementById("fb").innerHTML=`<div class="exp"><b>${x.r?"正解":"不正解"}</b>　答え：${opts.find(o=>o.r).o}<br>${G.cur.exp}</div>
+ <button class="btn main" onclick="G.i++;show()">次へ</button>`;
+}
+function result(){
+ saveBest(G.score);
+ $.innerHTML=`<h1>結果</h1><div class="card"><div class="q">スコア：<b>${G.score}</b>（ハイスコア ${best()}）<br>${G.life<=0?"ライフ0で終了":"全問終了"}</div>
+ ${G.miss.length?`<b>復習</b>`+G.miss.map(m=>`<div class="exp"><b>${m.q}</b><br>答え：${m.a}<br>${m.e}</div>`).join(""):"<div class='exp'>ノーミス</div>"}
+ <button class="btn main" onclick="start('${G.k}')">もう一度</button>
+ <button class="btn main" onclick="menu()">メニュー</button></div>`;
+}
+menu();
+</script>
+</body>
+</html>
