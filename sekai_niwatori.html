@@ -203,7 +203,7 @@ if(S.mates){for(const [sp,got] of Object.entries(S.mates)){const id=S.nid++;S.fl
 if(S.pos.length<8){S.pos[7]=0;S.r=7;S.hunger=100}
 S.bond=S.bond||{};
 if(!S.started){S.r=7;S.started=1}
-let saveOff=false;const save=()=>{if(saveOff)return;try{localStorage.setItem('sekai',JSON.stringify(S))}catch(e){}};
+let saveOff=false;const save=()=>{if(saveOff)return;try{if(typeof packPos=='function'&&S.sv)packPos()}catch(e){}try{localStorage.setItem('sekai',JSON.stringify(S))}catch(e){}};
 const route=()=>ROUTES[S.r][1],end=()=>route().at(-1)[1],km=()=>S.pos[S.r];
 const cityIdx=()=>{let i=0;route().forEach((c,j)=>{if(km()>=c[1])i=j});return i};
 
@@ -246,7 +246,7 @@ const ABILITY={'カモメ':['水辺でときどき魚を食べさせる(おな�
 'コウノトリ':['7秒飛行(ふらつく)','11秒飛行(少し揺れる)','15秒の安定した高速飛行'],
 'タカ':['たまに動物を追い払う','動物と人を追い払う','素早く車まで追い払う'],
 'カラス':['近くのコインを集める','広めに集め、時々エサを拾う','とても広く集め、よくエサを拾う'],
-'ハト':['エサ1割引き','エサ2割引き','エサ3割引き＋到着金1.5倍'],
+'ハト':['エサ1割引き＋ワープ(主要3か所)','エサ2割引き＋ワープ(5か所)','エサ3割引き＋到着金1.5倍＋ワープ(世界の拠点も)'],
 'フクロウ':['おなかが少し減りにくい','おなかが減りにくい','かなり減りにくく、休憩の回復も2倍'],
 'オウム':['穴を直前に教える(聞き逃しあり)','穴を早めに教える','穴も障害物も早めに教える'],
 'ペリカン':['落下の減りを2に軽減','落下の減りを1に軽減','落ちてもおなかが減らない'],
@@ -255,25 +255,25 @@ const ABILITY={'カモメ':['水辺でときどき魚を食べさせる(おな�
 // 日本47都道府県: 名,緯度,経度,名物,絵,名所,地形,県の鳥,能力の型,色,くちばし,首,脚,ひとこと
 const JPD=`北海道,43.06,141.35,とうもろこし,🕰️,時計台,snow,タンチョウ,コウノトリ,#fafafa,#8a8f5a,.3,.3,頭のてっぺんが赤い。雪の上で舞う。
 青森,40.82,140.74,りんご,🏮,ねぶた祭,forest,ハクチョウ,アヒル,#ffffff,#f2c200,.3,.1,冬に北から渡ってくる白い旅人。
-岩手,39.70,141.15,わんこそば,⛰️,岩手山,mount,キジ,ダチョウ,#2f6b4f,#c9b98a,.14,.16,オスは緑の体に赤い顔。よく走る。
+岩手,39.70,141.15,わんこそば,⛰️,岩手山,mount,カラス,カラス,#2b2b30,#444444,.06,.09,賢くて人なつっこい黒い鳥。
 宮城,38.27,140.87,ずんだ餅,🏝️,松島,sea,ガン,カモメ,#8d7b68,#f08a3c,.22,.12,列を組んで空をわたる。
 秋田,39.72,140.10,きりたんぽ,👹,なまはげ,forest,ヤマドリ,ダチョウ,#a5552a,#cdbb93,.12,.14,長い尾をもつ日本固有の鳥。
-山形,38.24,140.36,さくらんぼ,🚡,蔵王,mount,オシドリ,アヒル,#e8813a,#d9362f,.06,.07,オスは橙色の「いちょう羽」がある。
+山形,38.24,140.36,さくらんぼ,🚡,蔵王,mount,アカショウビン,オウム,#d9402a,#e8441c,.05,.08,燃えるような赤い体。「キョロロロ」と鳴く。
 福島,37.75,140.47,もも,🏯,鶴ヶ城,field,キビタキ,オウム,#f7b52c,#4a4a4a,.04,.08,黄色い胸でほがらかに歌う。
 茨城,36.34,140.45,納豆,🌸,偕楽園,field,ヒバリ,ハト,#b59463,#a88a60,.05,.09,空高くのぼりながらさえずる。
 栃木,36.57,139.88,いちご,⛩️,日光東照宮,forest,オオルリ,オウム,#2457c5,#333333,.04,.08,るり色の背中と美しい声。
-群馬,36.39,139.06,焼きまんじゅう,♨️,草津温泉,mount,ヤマドリ,ダチョウ,#a5552a,#cdbb93,.12,.14,長い尾をもつ日本固有の鳥。
+群馬,36.39,139.06,焼きまんじゅう,♨️,草津温泉,mount,スズメ,アヒル,#a8754a,#555555,.03,.06,ちゅんちゅん、いちばん身近な小鳥。
 埼玉,35.86,139.65,草加せんべい,🏘️,川越の蔵,city,シラコバト,ハト,#d8cfc4,#555555,.07,.08,首の黒い輪がおしゃれ。
 千葉,35.60,140.12,落花生,🌊,九十九里浜,sea,ホオジロ,ハト,#a9774b,#666666,.05,.08,白いほおの模様が目じるし。
 東京,35.69,139.69,もんじゃ焼き,🗼,東京タワー,city,ユリカモメ,カモメ,#f5f7fa,#d8402f,.06,.08,赤いくちばしと赤い脚の水辺の鳥。
 神奈川,35.45,139.64,しゅうまい,🎡,みなとみらい,sea,カモメ,カモメ,#eef3f8,#f7a823,.06,.08,港の風に乗ってすいすい。
 新潟,37.90,139.02,笹だんご,🌾,棚田,field,トキ,コウノトリ,#f6c9bd,#333333,.22,.26,飛ぶと羽がときいろに透ける。
-富山,36.70,137.21,ますのすし,🏔️,立山,snow,ライチョウ,ペンギン,#e9e4da,#444444,.04,.06,夏は茶色、冬はまっ白に衣替え。
+富山,36.70,137.21,ますのすし,🏔️,立山,snow,シジュウカラ,ペンギン,#f2f2ee,#333333,.03,.06,ネクタイのような黒い線がある。
 石川,36.59,136.63,治部煮,🌳,兼六園,city,イヌワシ,タカ,#5a3a22,#d9a520,.08,.11,大きな翼の山の王者。
 福井,36.07,136.22,越前そば,🦕,恐竜の里,forest,ツグミ,カラス,#8a6240,#c99a3a,.05,.1,地面で胸を張って立ち止まる。
-山梨,35.66,138.57,ほうとう,🗻,富士山,mount,ウグイス,オウム,#8a8f45,#8a6a50,.04,.08,春にホーホケキョ。
+山梨,35.66,138.57,ほうとう,🗻,富士山,mount,ハクセキレイ,ペンギン,#eeeeee,#333333,.05,.12,長い尾をふりふり歩く白黒の鳥。
 長野,36.65,138.18,野沢菜おやき,🏯,松本城,mount,ライチョウ,ペンギン,#e9e4da,#444444,.04,.06,夏は茶色、冬はまっ白に衣替え。
-岐阜,35.39,136.72,五平餅,🏘️,白川郷,snow,ライチョウ,ペンギン,#e9e4da,#444444,.04,.06,夏は茶色、冬はまっ白に衣替え。
+岐阜,35.39,136.72,五平餅,🏘️,白川郷,snow,ムクドリ,カラス,#6b5a4a,#f2a31b,.05,.08,群れで空をうねるように飛ぶ。
 静岡,34.98,138.38,お茶,🍵,茶畑,field,サンコウチョウ,オウム,#3b2a4a,#3aa0e0,.05,.08,「月日星ホイホイホイ」と鳴く長い尾の鳥。
 愛知,35.18,136.91,小倉トースト,🏯,名古屋城,city,コノハズク,フクロウ,#9a7a55,#555555,.03,.06,「ブッポウソウ」と聞こえる声の小さなフクロウ。
 三重,34.73,136.51,赤福,⛩️,伊勢神宮,sea,シロチドリ,ダチョウ,#d9c3a5,#333333,.04,.12,浜辺をちょこちょこ走る。
@@ -282,20 +282,20 @@ const JPD=`北海道,43.06,141.35,とうもろこし,🕰️,時計台,snow,タ�
 大阪,34.69,135.52,たこ焼き,🏯,大阪城,city,モズ,タカ,#c4763a,#444444,.04,.09,えものを枝に刺す「はやにえ」で知られる。
 兵庫,34.69,135.18,明石焼き,🏰,姫路城,sea,コウノトリ,コウノトリ,#ffffff,#e0432f,.3,.3,一度日本の野生から消え、里に帰ってきた。
 奈良,34.69,135.83,柿の葉ずし,🦌,奈良公園,forest,コマドリ,オウム,#e8742c,#333333,.04,.1,「ヒンカラカラ」と馬のように鳴く。
-和歌山,34.23,135.17,みかん,💧,那智の滝,forest,メジロ,カラス,#8fae2c,#444444,.03,.07,目のまわりの白い輪がかわいい。
-鳥取,35.50,134.24,二十世紀梨,🏜️,鳥取砂丘,desert,オシドリ,アヒル,#e8813a,#d9362f,.06,.07,オスは橙色の「いちょう羽」がある。
-島根,35.47,133.05,出雲そば,⛩️,出雲大社,sea,ハクチョウ,アヒル,#ffffff,#f2c200,.3,.1,冬に北から渡ってくる白い旅人。
+和歌山,34.23,135.17,みかん,💧,那智の滝,forest,カワセミ,ペリカン,#2aa6c9,#d9622a,.03,.05,青い宝石。水に飛びこんで魚をとる。
+鳥取,35.50,134.24,二十世紀梨,🏜️,鳥取砂丘,desert,アオサギ,コウノトリ,#8a9cae,#d9b24a,.2,.2,じっと待って魚をとる灰青色の鳥。
+島根,35.47,133.05,出雲そば,⛩️,出雲大社,sea,ヤマセミ,ペリカン,#e8e8e8,#222222,.06,.08,白黒まだらの大きなカワセミ。
 岡山,34.66,133.93,きびだんご,🏯,後楽園,field,キジ,ダチョウ,#2f6b4f,#c9b98a,.14,.16,桃太郎のお供でおなじみ。
 広島,34.40,132.46,瀬戸内レモン,⛩️,厳島神社,sea,アビ,ペリカン,#5e6470,#333333,.14,.05,水にもぐって魚をとる冬鳥。
 山口,34.19,131.47,瓦そば,🌉,角島大橋,sea,ナベヅル,コウノトリ,#55545c,#c9b060,.3,.3,白い首と鍋底色の体。冬にやってくる。
 徳島,34.07,134.56,すだち,🌀,鳴門の渦潮,sea,シラサギ,コウノトリ,#ffffff,#e0b020,.28,.3,まっ白な羽で水辺に立つ。
 香川,34.34,134.04,讃岐うどん,⛩️,金刀比羅宮,field,ホトトギス,カラス,#6f747c,#555555,.05,.08,「テッペンカケタカ」と鳴く。
-愛媛,33.84,132.77,鯛めし,♨️,道後温泉,city,コマドリ,オウム,#e8742c,#333333,.04,.1,「ヒンカラカラ」と馬のように鳴く。
+愛媛,33.84,132.77,鯛めし,♨️,道後温泉,city,カルガモ,アヒル,#8a6a4a,#e8a21b,.06,.08,池をのんびり泳ぐ。親子の行列が人気。
 高知,33.56,133.53,かつおのたたき,🏞️,四万十川,forest,ヤイロチョウ,オウム,#2e9e72,#333333,.03,.12,いくつもの色をまとう森の鳥。
 福岡,33.61,130.42,あまおう,🏮,中洲の屋台,city,ウグイス,オウム,#8a8f45,#8a6a50,.04,.08,春にホーホケキョ。
 佐賀,33.25,130.30,佐賀のり,🎈,熱気球,field,カササギ,カラス,#20242c,#333333,.06,.11,白黒のおしゃれさん。
 長崎,32.74,129.87,カステラ,⛪,眼鏡橋,sea,オシドリ,アヒル,#e8813a,#d9362f,.06,.07,オスは橙色の「いちょう羽」がある。
-熊本,32.79,130.74,いきなり団子,🌋,阿蘇山,mount,ヒバリ,ハト,#b59463,#a88a60,.05,.09,空高くのぼりながらさえずる。
+熊本,32.79,130.74,いきなり団子,🌋,阿蘇山,mount,ヒヨドリ,ハト,#6f7580,#555555,.05,.09,ピーヨ！と鳴く灰色の元気もの。
 大分,33.24,131.61,とり天,♨️,別府温泉,mount,メジロ,カラス,#8fae2c,#444444,.03,.07,目のまわりの白い輪がかわいい。
 宮崎,31.91,131.42,完熟マンゴー,🌴,日南海岸,sea,コシジロヤマドリ,ダチョウ,#b2602c,#e8e0d0,.12,.14,腰の白いヤマドリ。
 鹿児島,31.56,130.56,さつまいも,🌋,桜島,sea,ルリカケス,カラス,#2b4a9e,#e8e8e8,.05,.1,奄美の森にくらす、るりと赤茶の鳥。
@@ -304,6 +304,10 @@ const JPD=`北海道,43.06,141.35,とうもろこし,🕰️,時計台,snow,タ�
 JPD.splice(0,JPD.length,...'京都 大阪 奈良 和歌山 三重 愛知 静岡 山梨 神奈川 東京 千葉 茨城 埼玉 群馬 栃木 福島 宮城 岩手 青森 北海道 秋田 山形 新潟 長野 富山 石川 福井 岐阜 滋賀 京都 兵庫 鳥取 島根 広島 岡山 香川 徳島 高知 愛媛 山口 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' ').map(n=>JPD.find(x=>x[0]==n)));
 const KINDOF={},PREFDESC={};
 const kind=n=>KINDOF[n]||n;
+// ワープポイント: ハト系の成鳥を「持っている」と解放。Lvで行き先が増える(Lv1=3か所/Lv2=5か所/Lv3=世界の拠点も)
+const WARPS=[[8,'京都',1],[8,'東京',1],[8,'愛知',1],[8,'北海道',2],[8,'広島',2],[9,'ソウル',3],[10,'イスタンブール',3],[11,'コペンハーゲン',3],[12,'マニラ',3],[14,'エルサレム',3]],WARP_COST=10;
+const warpLv=()=>Math.max(0,...S.flock.filter(m=>level(m)>0&&kind(m.sp)=='ハト').map(level));
+const warpList=()=>{const L=warpLv();return WARPS.map(([i,n,t])=>{const j=ROUTES[i][1].findIndex(c=>c[0]==n);return{i,n,t,j,ok:t<=L&&j>=0&&!locked(i)&&ROUTES[i][1][j][1]<=far(i)}})};
 {let sum=0,prev=null;const pts=[],cs=[];
   for(const [n,la,lo,food,ic,mark,bio,bird,k,col,beak,neck,leg,d] of JPD){
     if(prev){const dy=(la-prev[0])*111,dx=(lo-prev[1])*91;sum+=Math.round(Math.hypot(dx,dy)*1.2)}prev=[+la,+lo];
@@ -334,12 +338,25 @@ const far=i=>Math.max(S.max[i]||0,S.pos[i]||0);
 const locked=i=>i!=8&&!S.done.includes(PARENT[i]);
 if(S.pos.length<9){S.pos[8]=0}
 S.max=S.max||{};S.chickC=S.chickC||[];for(const i of SHOWN)S.pos[i]=S.pos[i]||0;
+// 固定ID: 街は「名前#同名の何番目か」で記録（順路の増減・並び替えに強い）。距離は「最後に通った街＋そこからの距離」を併記
+function cid(i,j){const cs=ROUTES[i][1];let o=0;for(let k=0;k<j;k++)if(cs[k][0]==cs[j][0])o++;return cs[j][0]+'#'+o}
+function cidx(i,id){const [n,o]=id.split('#');let c=-1;const cs=ROUTES[i]?.[1]||[];for(let k=0;k<cs.length;k++)if(cs[k][0]==n&&++c==+o)return k;return -1}
+const seenKey=(i,j)=>i+'|'+cid(i,j);
+function anchor(i,km_){const cs=ROUTES[i][1];let j=0;while(j+1<cs.length&&cs[j+1][1]<=km_)j++;return [cid(i,j),Math.round((km_-cs[j][1])*10)/10]}
+function packPos(){const pc={},mc={};for(const i of SHOWN){pc[i]=anchor(i,S.pos[i]||0);mc[i]=anchor(i,S.max[i]||0)}S.pc=pc;S.mc=mc}
+function unpackPos(){for(const [src,dst] of [['pc',S.pos],['mc',S.max]])for(const i in (S[src]||{})){const [id,x]=S[src][i],j=cidx(+i,id);if(j<0)continue;const cs=ROUTES[+i][1],nx=cs[j+1]?cs[j+1][1]-.01:cs[j][1];dst[i]=Math.min(cs[j][1]+x,nx)}}
 if(!SHOWN.includes(S.r)||locked(S.r)){S.r=8}
+// 県の鳥の見直し(v2)：旧セーブの個体を出身県の新しい鳥へ
+{const OLD={'岩手':'キジ','山形':'オシドリ','群馬':'ヤマドリ','富山':'ライチョウ','山梨':'ウグイス','岐阜':'ライチョウ','和歌山':'メジロ','鳥取':'オシドリ','島根':'ハクチョウ','愛媛':'コマドリ','熊本':'ヒバリ'};
+ for(const m of S.flock){if(OLD[m.from]&&m.sp==OLD[m.from]){const n=JPD.find(x=>x[0]==m.from);if(n)m.sp=n[7]}}}
 if(S.jp!=2){S.jp=2;S.pos[8]=0;S.seen=S.seen.filter(k=>!k.startsWith('8:')); // 順路変更：日本の旅は京都から
   if(!S.flock.some(m=>m.sp=='オオミズナギドリ')){S.flock.push({id:S.nid++,sp:'オオミズナギドリ',from:'京都',km:0})}}
 // 旧版が開始時に配った北海道のヒナを取り除く（北海道に着いて得たものは残す）
-if(!S.seen.includes('8:19')){const bad=S.flock.filter(m=>m.sp=='タンチョウ'&&m.from=='北海道').map(m=>m.id);
+if(!S.sv&&!S.seen.includes('8:19')){const bad=S.flock.filter(m=>m.sp=='タンチョウ'&&m.from=='北海道').map(m=>m.id);
   S.flock=S.flock.filter(m=>!bad.includes(m.id));S.team=S.team.filter(id=>!bad.includes(id))}
+if((S.sv||0)<3){ // 旧セーブ(添字キー)→固定IDへ
+  S.seen=[...new Set(S.seen.map(k=>{const m=/^(\d+):(\d+)$/.exec(k);if(!m)return k;const i=+m[1],j=+m[2];return ROUTES[i]&&ROUTES[i][1][j]?seenKey(i,j):k}))];
+  S.sv=3;packPos()}else unpackPos();
 function grow(km){bondGrow(km);for(const m of team()){const a=level(m);m.km+=km;const b=level(m);if(b>a){
   if(a==0){say(`🎉 ${m.from}のヒナは${m.sp}だった！`);if(team().filter(o=>o!=m&&level(o)).length>=adultMax())S.team=S.team.filter(id=>id!=m.id)}else say(`⬆️ ${m.sp}がLv${b}に！`);save()}}}
 // 地形: 名前, 幅, 上の色, 側面の色, 水辺か
@@ -386,8 +403,8 @@ function stPart(k){const b=BIRDS[S.bird];
   if(k=='mate')return slotsHtml();
   if(k=='bird')return S.birds.map(i=>row(BIRDS[i][0],btn('use:'+i,S.bird==i?'使用中':'使う',false,S.bird==i))).join('');
   if(k=='ctl')return row('🔊 効果音',btn('sfx',S.sfx!==false?'オン':'オフ',false,S.sfx!==false))+row('ジャイロ(傾けて操作)',btn('gyro:1',S.gyro!==false?'使用中':'使う',false,S.gyro!==false))+row('指で操作<br><small>ドラッグで移動・加速、タップでジャンプ</small>',btn('gyro:0',S.gyro===false?'使用中':'使う',false,S.gyro===false));
-  if(k=='pow')return `<div class="r col"><span>🪽 いま <b id="powv">${Math.round((S.power||1)*100)}</b>%</span><input type="range" id="pow" min="0.6" max="1.4" step="0.01" value="${S.power||1}">${ends('ふんわり','びゅーん')}</div>`;
-  if(k=='spd')return `<div class="r col"><span>🏃 いま <b id="spdv">${speed().toFixed(2)}</b>倍速</span><input type="range" id="spd" min="0.5" max="${b[3]}" step="0.01" value="${speed()}">${ends('のんびり 0.5倍',b[0]+'の上限 '+b[3]+'倍')}</div>`;
+  if(k=='pow')return `<div class="r col"><span>🪽 いま <b id="powv">${Math.round((S.power??.75)*100)}</b>%</span><input type="range" id="pow" min="0.6" max="1.4" step="0.01" value="${S.power??.75}">${ends('ふんわり','びゅーん')}</div>`;
+  if(k=='spd')return `<div class="r col"><span>🏃 いま <b id="spdv">${speed().toFixed(2)}</b>倍速</span><input type="range" id="spd" min="0.5" max="${b[3]}" step="0.01" value="${speed()}">${ends('のんびり 0.5倍',b[0]+'の上限 '+b[3]+'倍')}<div style="margin-top:8px">${btn('dash','💨 ダッシュ '+(S.dash?'ON':'OFF')+'（'+DASH+'倍速・おなか'+DASH_HUNGER+'倍へる）',false,S.dash)}</div></div>`;
   if(k=='now')return `<div class="grid2">${[['🐔 ニワトリ',b[0]],['🍚 おなか',Math.ceil(S.hunger)+'%'],['🪙 コイン',S.coin+'枚'],['⚡ 最高速度',b[3]+'倍速'],['🌾 腹減り／コイン',`${b[4]}倍／${b[5]}倍`],['👣 歩いた距離',Math.floor(S.total)+'km'],['🩲 パンツ',WEAR[S.pants][0]],['🎩 帽子',WEAR[S.hat][0]],['🏆 制覇ルート',S.done.filter(i=>i>=8).length+'／'+SHOWN.length]].map(([l,v])=>`<div class="st"><small>${l}</small><b>${v}</b></div>`).join('')}</div>`;
   return `<p><small>コードを控えておくと、データが消えても戻せる</small></p>${row('セーブデータ',btn('export','コードを出す'))}<textarea id="code" rows="3" placeholder="ここにコードを貼る"></textarea>${row('コードから復元',btn('import','読み込む'))}`}
 function statusView(){
@@ -444,8 +461,9 @@ function takePhoto(){const [name,,food,mark,ic,bio]=route()[cityIdx()],nat=(TOWN
   hen(450,990,470,'front');
   g.fillStyle='#fff';g.fillRect(40,1010,820,66);text(`${nat} とうちゃく！　こっこさんぽ`,450,1055,36,'#6b433b');
   g=keep;return cv.toDataURL('image/jpeg',.9)}
+const shareText=()=>`${S.henNick||BIRDS[S.bird][0]}と${route()[cityIdx()][0]}にきたよ！#こっこさんぽ${/^https?:/.test(location.href)?' '+location.href.split('#')[0]:''}`;
 async function sharePhoto(){const blob=await(await fetch(shotURL)).blob(),file=new File([blob],'kokko.jpg',{type:'image/jpeg'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name=='AbortError')return}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:shareText()});return}}catch(e){if(e.name=='AbortError')return}
   const a=document.createElement('a');a.href=shotURL;a.download='kokko.jpg';a.click();say('画像を長押しでも保存できる')}
 const VIEWS={
 photo:()=>{shotURL=takePhoto();return `<h2>📸 記念写真</h2><img src="${shotURL}" style="width:100%;border:10px solid #fff;box-sizing:border-box;box-shadow:0 4px 14px #0003" alt="記念写真"><p>${btn('share','画像をシェア')}</p><p><small>うまくいかない時は、写真を長押しで保存</small></p>${btn('go2:shop','もどる')}`},
@@ -467,7 +485,7 @@ status:()=>statusView(),
 items:()=>itemsView(),
 zukan:()=>zukanView(),
 map:()=>`<h2>🗺️ 地図</h2>${btn('close','もどる')}<h3>いまの旅：${ROUTES[S.r][0]}</h3>${mapSvg(true)}<h3>世界</h3>${mapSvg(false)}<h3>ルート</h3>${SHOWN.map(i=>{const r=ROUTES[i];const e=r[1].at(-1)[1];return row(`${S.done.includes(i)?'🏆 ':''}${r[0]} <small>${Math.floor(S.pos[i]/e*100)}%（約${e}km）</small>`,btn('route:'+i,locked(i)?'🔒 '+(PARENT[i]==8?'全国制覇で':ROUTES[PARENT[i]][0]+'の後'):S.r==i?'旅の途中':S.pos[i]>=e?'もう一度':'行く',locked(i)||(S.r==i&&km()<end())))}).join('')}
- <h3>🌀 ワープ（行った所へ）</h3>${SHOWN.filter(i=>!locked(i)&&far(i)>0).map(i=>`<div class="warp"><small>${ROUTES[i][0]}</small><div>${ROUTES[i][1].map((c,j)=>c[1]<=far(i)?btn('warp:'+i+':'+j,c[0],false,S.r==i&&cityIdx()==j):'').join('')}</div></div>`).join('')||'<p><small>次の町に着くと使える</small></p>'}
+ <h3>🌀 ワープポイント</h3>${warpLv()?`<small>ハトLv${warpLv()}の力。行き先はLvで増える（おなか-${WARP_COST}）</small>`+(warpList().filter(w=>w.ok).map(w=>btn('warp:'+w.i+':'+w.j,w.n,false,S.r==w.i&&cityIdx()==w.j)).join('')||'<p><small>まだ行ったことのあるワープポイントがない</small></p>'):'<p><small>🕊️ ハト系の成鳥を仲間にすると使える。行った所のうち、主要な街へ飛べる。</small></p>'}
  <h3>${ROUTES[S.r][0]}の道のり</h3>${route().map(c=>row(`${km()>=c[1]?'✅':'・'} ${c[0]} <small>${c[3]}／${c[2]}</small>`,`<small>${c[1]}km</small>`)).join('')}`};
 const xy=([a,b])=>[a,-b];
 function herePos(){const i=cityIdx(),a=LL[S.r][i],b=LL[S.r][i+1];if(!b)return xy(a);const c=route(),f=(km()-c[i][1])/(c[i+1][1]-c[i][1]);return xy([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
@@ -556,9 +574,10 @@ P.addEventListener('click',e=>{
   if(k=='take'){setMate(+v,!S.team.includes(+v));zSel=0;redraw();return}
   if(k=='poke'){cry('tap');el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');el.dataset.say=['コケッ！💖','ピヨッ！✨','元気いっぱい！'][Math.random()*3|0];return}
   if(k=='go'){ask();close();return}
+  if(k=='dash'){S.dash=!S.dash;save();go(view);return}
   if(k=='close'){close();return}
   if(k=='food'){S.coin-=+price;S.bag[v]=(S.bag[v]||0)+1;S.food[v]=+val}
-  if(k=='eat'){eatUntil=Date.now()+5000;eatIcon=icon(v);setTimeout(()=>{if(open&&view=='items')redraw()},5100);S.bag[v]--;S.hunger=Math.min(100,S.hunger+S.food[v]);say('もぐもぐ… '+v)}
+  if(k=='eat'){eatUntil=Date.now()+2000;eatIcon=icon(v);setTimeout(()=>{if(open&&view=='items')redraw()},2100);S.bag[v]--;S.hunger=Math.min(100,S.hunger+S.food[v]);say('もぐもぐ… '+v)}
   if(k=='wear'){S.coin-=WEAR[v][1];S.wear.push(+v);put(+v,true)}
   if(k=='bird'){S.coin-=BIRDS[v][1];S.birds.push(+v);S.bird=+v}
   if(k=='put')put(+v);
@@ -567,6 +586,7 @@ P.addEventListener('click',e=>{
   if(k=='export'){const t=$('code');t.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).catch(()=>{});el.textContent='コピーしてね';return}
   if(k=='import'){try{const d=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!Array.isArray(d.pos)||!Array.isArray(d.birds))throw 0;
       if(!confirm('いまのデータを上書きしますか？'))return;localStorage.setItem('sekai',JSON.stringify(d));saveOff=true;location.reload()}catch(e){el.textContent='コードが違う'}return}
+  if(k=='warp'){const w=warpList().find(x=>x.i==+v&&x.j==+price&&x.ok);if(!w){say('そこへはワープできない');return}if(S.hunger<WARP_COST){say('おなかが足りない…（ワープはおなか-'+WARP_COST+'）');return}S.hunger-=WARP_COST}
   if(k=='route'||k=='warp'){const to=+v;S.max[S.r]=far(S.r);S.max[to]=far(to);S.r=to;if(k=='warp')S.pos[to]=route()[+price][1];else if(km()>=end())S.pos[to]=0;p.fly=0;p.wait=false;trail=[];segs={};obs=[];obZ=p.z+10;save();close();say(ROUTES[S.r][0]+'へ！');return}
   save();redraw();
 });
@@ -590,6 +610,8 @@ async function ask(){
     const now=performance.now();
     if(S.gyro!==false&&Math.hypot(a.x,a.y,a.z)>6&&now-lastJolt>220){lastJolt=now;jump()}});
 }
+const DASH=1.2,DASH_HUNGER=1.4; // ダッシュ(中間案): 速さ1.3倍、そのぶんおなかが減りやすい(1.5倍は推定・要調整)
+const dashM=()=>S.dash?DASH:1;
 const speed=()=>Math.min(S.speed||1,BIRDS[S.bird][3]); // 上限はニワトリの能力
 function land(){ // 腹ペコで空中にいたら足場へ降ろす
   p.fly=0;let j=Math.floor(p.z);if(seg(j).gap){while(seg(j).gap)j--;p.z=j+.5}
@@ -653,7 +675,7 @@ function walkCry(dt){if(!moving||p.air||p.fly>0||p.wait||resting||open||S.hunger
 function jump(){
   if(p.fly>0){p.y+=.5;return}
   if(open||resting||p.wait||S.hunger<=0)return;
-  if(!p.air||(p.off<.18&&p.vy<=0)){p.vy=6.5*(S.power||1);p.air=true;p.off=1;cry('flap')}else if(p.flap){p.vy=5*(S.power||1);p.flap=false;p.puff=.6;say('パタパタ！');cry('flap2')}
+  if(!p.air||(p.off<.18&&p.vy<=0)){p.vy=6.5*(S.power??.75);p.air=true;p.off=1;cry('flap')}else if(p.flap){p.vy=5*(S.power??.75);p.flap=false;p.puff=.6;say('パタパタ！');cry('flap2')}
 }
 // 代替操作：ドラッグ・タップ／矢印キー・スペース
 c.addEventListener('pointerdown',e=>touch={x:e.clientX,y:e.clientY,dx:0,dy:0,t:performance.now()});
@@ -699,7 +721,7 @@ const leg=()=>S.r+':'+cityIdx();
 const canFly=()=>lv('コウノトリ')&&S.flew!=leg()&&!(p.fly>0)&&km()<end();
 function fly(){if(open||resting||p.wait||!canFly()||S.hunger<=0)return;S.flew=leg();p.fly=[7,11,15][lv('コウノトリ')-1];p.y+=1;p.vy=0;say('コウノトリで空へ！');save()}
 const HK=.5; // おなか消費=1kmあたり(距離比例)。調整用
-function drain(km_){S.hunger=Math.max(0,S.hunger-km_*HK*BIRDS[S.bird][4]*[1,.9,.8,.65][lv('フクロウ')])}
+function drain(km_){S.hunger=Math.max(0,S.hunger-km_*HK*BIRDS[S.bird][4]*(S.dash?DASH_HUNGER:1)*[1,.9,.8,.65][lv('フクロウ')])}
 function flight(dt,ix,iz){
   p.fly-=dt;p.clock=(p.clock||0)+dt;p.hurt=Math.max(0,(p.hurt||0)-dt);moving=true;
   const oz=p.z;const L=lv('コウノトリ')||3;p.x=Math.max(-4,Math.min(4,p.x+(ix*5+Math.sin(p.clock*4)*[1.6,.7,0][L-1])*dt));p.y+=iz*3*dt;p.z+=[6,7.5,9][L-1]*dt;
@@ -776,7 +798,7 @@ function arrive(next){
     if(next[1]>=end()&&!S.done.includes(S.r)){S.done.push(S.r);S.coin+=300;say(S.r==8?'🏆 全国制覇！ 韓国と台湾への道が開いた':'🏆 '+ROUTES[S.r][0]+'制覇！'+(SHOWN.some(i=>PARENT[i]==S.r)?' 地図で分かれ道を選ぼう':' +300枚'))}
     const bonus=30+Math.round((next[1]-route()[cityIdx()-1][1])/50);
     S.coin+=bonus;S.bag[next[2]]=(S.bag[next[2]]||0)+1;S.food[next[2]]=60;gift=[bonus,next[2]];
-    const key=S.r+':'+cityIdx();let chick='';
+    const key=seenKey(S.r,cityIdx());let chick='';
     if(!S.seen.includes(key)){S.seen.push(key);
       const rest=Object.keys(ABILITY).filter(n=>!S.flock.some(m=>m.sp==n));
       let got=rest[Math.random()*rest.length|0];
@@ -805,7 +827,7 @@ function update(dt){
   iz=clamp(iz+(keys.ArrowUp||0)-(keys.ArrowDown||0));
   if(p.fly>0){flight(dt,ix,iz);return}
   p.ramp=Math.min(1,(p.ramp??1)+dt/2.5);
-  const b=BIRDS[S.bird],spd=speed(),vz=(.25+.75*p.ramp)*(2.8+iz*2.8)*spd*(p.mud&&!p.air?.4:1)*[1,1.1,1.18,1.28][lv('ダチョウ')],oz=p.z;
+  const b=BIRDS[S.bird],spd=speed()*dashM(),vz=(.25+.75*p.ramp)*(2.8+iz*2.8)*spd*(p.mud&&!p.air?.4:1)*[1,1.1,1.18,1.28][lv('ダチョウ')],oz=p.z;
   p.hurt=Math.max(0,(p.hurt||0)-dt);p.mud=Math.max(0,(p.mud||0)-dt);p.clock=(p.clock||0)+dt;
   p.face=ix;const here=seg(Math.floor(p.z));
   p.vx=here.t=='snow'&&lv('ペンギン')<2?(p.vx||0)+(ix*4-(p.vx||0))*dt*(lv('ペンギン')?5:2):ix*4;p.x+=p.vx*dt;
@@ -926,9 +948,9 @@ function draw(time){
   const chip=(s,y,fg,bg,sz=12,al=.85)=>{g.font=`bold ${sz}px ${FONT}`;const w=g.measureText(s).width+24;g.save();g.globalAlpha=al;g.fillStyle=bg;g.beginPath();g.roundRect(W/2-w/2,y-sz*.95,w,sz*1.9,sz);g.fill();g.restore();g.textAlign='center';g.fillStyle=fg;g.fillText(s,W/2,y+sz*.35)};
   if(resting)chip('⏸ きゅうけい中 ・ タップでふれあい',122,'#3d6b8a','#e8f6ff',13,.92);
   else{chip('🛣 '+TER[seg(pi).t][0],118,'#5b7f93','#ffffffb0',11,.6)}
-  {const n=performance.now(),q=pr(p.x,p.y,p.z),k=F/(p.z-cam.z);FT=FT.filter(f=>n-f.t<1500);
-   for(const f of FT){const u=(n-f.t)/1500,a=Math.sin(Math.PI*Math.min(1,u*1.1))*.6;if(a<=.02)continue;
-    g.save();g.globalAlpha=a;g.font=`bold ${Math.round(17+u*3)}px ${FONT}`;g.textAlign='center';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#fff';
+  {const n=performance.now(),q=pr(p.x,p.y,p.z),k=F/(p.z-cam.z);FT=FT.filter(f=>n-f.t<1900);
+   for(const f of FT){const u=(n-f.t)/1900,a=Math.sin(Math.PI*Math.min(1,u*1.1))*.3;if(a<=.02)continue;
+    g.save();g.globalAlpha=a;g.font=`bold ${Math.round(17+u*3)}px ${FONT}`;g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#fff8';
     const X=q[0]+f.s*(k*.5+u*k*.1),Y=q[1]-k*(.45+u*.75);g.strokeText('ギリギリ',X,Y);g.fillStyle='#ff8fb8';g.fillText('ギリギリ',X,Y);g.restore()}}
   if(!resting&&S.hunger<=0)chip('おなかが空いて動けない… 休憩してごはんを',H*.45,'#fff','#ff8a8a',14,.95);
 }
